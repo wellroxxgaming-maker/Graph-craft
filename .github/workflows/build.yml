@@ -18,7 +18,7 @@ jobs:
       - name: Auto Unzip Core Studio v8.2 ZIP
         run: |
           if [ ! -d "apps/01-design-studio" ]; then
-            ZIP_FILE=$(find . -maxdepth 2 -name "*core_studio_v8*.zip" | head -n 1)
+            ZIP_FILE=$(find . -maxdepth 2 -name "*core_studio_v8_2*.zip" | head -n 1)
             if [ -z "$ZIP_FILE" ]; then
               ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
             fi
