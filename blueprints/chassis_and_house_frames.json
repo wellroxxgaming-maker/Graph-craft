@@ -1,0 +1,15 @@
+{
+  "version": "8.2",
+  "truckFrame": {
+    "base": "chassis_rail",
+    "mounts": ["engine_block", "fuel_tank", "fuel_filter", "exhaust_pipe", "driveshaft"],
+    "axles": ["front_steer_pair", "lift_axle_pair", "rear_twin_axle_group"],
+    "bodyFrames": ["cab_over_tilt", "bonnet_hood_open", "trailer_side_cover"],
+    "skinSlots": ["cab_left", "cab_right", "cab_front", "cab_roof", "trailer_left", "trailer_right", "trailer_rear"]
+  },
+  "houseFrame": {
+    "base": "foundation_slab",
+    "structure": ["column_grid", "floor_deck", "wall_frames", "roof_truss", "balcony_wood"],
+    "interiorSlots": ["bunk_area", "living_area", "kitchen_area", "dome_light_fl", "dome_light_fr", "bunk_lamp"]
+  }
+}
