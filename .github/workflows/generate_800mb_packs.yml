@@ -1,0 +1,84 @@
+name: Generate 800MB-1GB WELL ROXX Packs
+
+on:
+  workflow_dispatch:
+    inputs:
+      part_mb:
+        description: "Size per ZIP part in MB"
+        required: true
+        default: "200"
+      parts:
+        description: "Number of parts (4 = 800MB, 5 = 1GB)"
+        required: true
+        default: "4"
+
+jobs:
+  build-big-packs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python + Pillow
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pillow
+
+      - name: Generate Multi-Part Asset Packs + JSON Manifest
+        run: |
+          python3 - <<'EOF'
+          import os, json, zipfile, io
+          from PIL import Image, ImageDraw
+
+          part_mb = int("${{ inputs.part_mb }}")
+          parts = int("${{ inputs.parts }}")
+          target_bytes = part_mb * 1024 * 1024
+          os.makedirs("packs_out", exist_ok=True)
+
+          palette = [
+              ("road_tar", (45, 50, 56)),
+              ("house_frame", (212, 194, 148)),
+              ("interior_slot", (76, 84, 96)),
+              ("truck_skin", (46, 111, 64)),
+              ("mountain_snow", (210, 222, 232)),
+              ("glass_dirt", (96, 78, 58)),
+              ("tyre_mud", (74, 52, 34))
+          ]
+
+          master_index = {"totalParts": parts, "partMbTarget": part_mb, "packs": []}
+
+          for p in range(1, parts + 1):
+              zip_name = f"packs_out/wellroxx_pack_part_{p:02d}_of_{parts:02d}.zip"
+              manifest = {"pack": f"Part {p}/{parts}", "partMbTarget": part_mb, "items": []}
+              written = 0
+              idx = 0
+              with zipfile.ZipFile(zip_name, "w", zipfile.ZIP_DEFLATED, compresslevel=0) as zf:
+                  while written < target_bytes:
+                      cat, col = palette[idx % len(palette)]
+                      img = Image.new("RGBA", (512, 512), (*col, 255))
+                      d = ImageDraw.Draw(img)
+                      x = (idx * 41) % 448
+                      d.rectangle([x, 0, x + 64, 512], fill=(0, 0, 0, 35))
+                      buf = io.BytesIO()
+                      img.save(buf, format="WEBP", quality=85)
+                      raw = buf.getvalue()
+                      fname = f"textures/{cat}_{p:02d}_{idx:05d}.webp"
+                      zf.writestr(fname, raw)
+                      manifest["items"].append({"id": idx, "category": cat, "file": fname})
+                      written += len(raw)
+                      idx += 1
+                  zf.writestr("pack_manifest.json", json.dumps(manifest))
+              actual_mb = round(written / (1024 * 1024), 1)
+              master_index["packs"].append({"file": os.path.basename(zip_name), "sizeMb": actual_mb, "count": idx})
+              print(f"Created {zip_name}: {actual_mb} MB")
+
+          with open("packs_out/master_packs_index.json", "w") as f:
+              json.dump(master_index, f, indent=2)
+          EOF
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wellroxx-800mb-1gb-packs
+          path: packs_out/*
